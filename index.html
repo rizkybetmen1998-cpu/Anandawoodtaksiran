@@ -598,7 +598,7 @@
 
 <header>
   <h1><svg class="logoHeader" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5a2b"/><stop offset="1" stop-color="#4a2f16"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#hg)"/><path d="M12.0 41.589078518131025 12.26975304605593 40.03478715752305H13.682745192063182L23.265401018621446 22.41092148186897H26.027158394908348L29.45687569476231 40.03478715752305H31.08823935424341L30.81848630818748 41.589078518131025H22.738740309655107L23.00849335571104 40.03478715752305H24.704083930919737L23.959051708479553 36.116945298139306H17.47213321999172L15.352645000980841 40.03478715752305H17.407906304264117L17.138153258208185 41.589078518131025ZM18.319928507596067 34.56265393753133H23.663607896132582L22.289151899561894 27.227940161439147ZM38.58994311122736 40.03478715752305H40.19561600441742Q42.90599184812224 40.03478715752305 44.49881935816678 38.10797968569498Q46.09164686821131 36.18117221386691 46.82383370750598 31.980731925281717Q47.556020546800646 27.805982402987567 46.643998343468695 25.885597622732256Q45.73197614013674 23.965212842476948 43.0087549132864 23.965212842476948H41.40308202009634ZM31.66628159579183 41.589078518131025 31.936034641847762 40.03478715752305H34.14544054287728L36.95857945174626 23.965212842476948H34.74917355071674L35.01892659677267 22.41092148186897H43.86939558403627Q48.51942428271468 22.41092148186897 50.54899481970691 24.877235045808902Q52.578565356699144 27.34354860974883 51.769306218531355 31.980731925281717Q50.960047080363566 36.643606007105646 48.05699048947594 39.11634226261833Q45.15393389858832 41.589078518131025 40.51675058305543 41.589078518131025Z" fill="#faf5ec"/></svg>Ananda Kayu</h1>
-  <p>Taksiran Pembelian &amp; Laba · v183</p>
+  <p>Taksiran Pembelian &amp; Laba · v184</p>
 </header>
 
 <nav id="tabNav">
@@ -1207,6 +1207,11 @@ function jenisJualBawaan(){
     {id:'j4', nama:'Rijek'},
   ];
 }
+// Jenis yang dijual per kubik (m³ × harga/m³). Sementara hanya Panjangan;
+// Pallet dll tetap diisi total uangnya saja.
+function jenisPerKubik(nama){ return /panjang/i.test(String(nama||'')); }
+function bacaDesimal(v){ const x = parseFloat(String(v||'').replace(/\./g,'').replace(',', '.')); return isFinite(x) ? x : 0; }
+function tulisDesimal(x, d){ return (Number(x)||0).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}); }
 function totalJualBaris(r){
   let j = 0;
   Object.values(r.nilai||{}).forEach(v=> j += (Number(v)||0));
@@ -5323,18 +5328,30 @@ function renderJual(){
   t.jualHari.forEach((r,i)=>{
     if(!r.nilai) r.nilai = {};
     const dipilih = daftar.filter(k=> r.nilai[k.id] !== undefined);
-    const isiJenis = dipilih.map(k=>
-      `<tr>
+    const gayaIn = 'border:1px solid var(--line); border-radius:7px; padding:7px; font-size:12px; background:#fff;';
+    const isiJenis = dipilih.map(k=>{
+      const perKubik = jenisPerKubik(k.nama);
+      const nama = `<input class="txt namaJenis" value="${escHtml(k.nama)}" data-jid="${k.id}" tabindex="-1"
+             style="${perKubik ? 'flex:1 1 90px; min-width:0;' : 'width:100%;'} ${gayaIn} font-weight:600; color:var(--brown-800);">`;
+      const kubik = perKubik ? `
+           <span style="display:flex; align-items:center; gap:4px; flex:0 1 auto; min-width:0; font-size:11.5px; color:#8a7a63;">
+             <input type="text" class="kubik" inputmode="decimal" placeholder="m³" value="${(r.kubik||{})[k.id] ? tulisDesimal(r.kubik[k.id], 3) : ''}" data-i="${i}" data-jid="${k.id}"
+               style="width:58px; flex:0 0 58px; ${gayaIn} padding:7px 5px; text-align:right;">
+             <span>m³×</span>
+             <input type="text" class="hargaM3" inputmode="numeric" placeholder="harga/m³" value="${(r.hargaM3||{})[k.id] ? angkaTitik(r.hargaM3[k.id]) : ''}" data-i="${i}" data-jid="${k.id}"
+               style="width:96px; flex:0 1 96px; min-width:0; ${gayaIn} padding:7px 5px; text-align:right;">
+           </span>` : '';
+      return `<tr>
          <td style="padding:3px 4px;">
-           <input class="txt namaJenis" value="${escHtml(k.nama)}" data-jid="${k.id}" tabindex="-1"
-             style="width:100%; border:1px solid var(--line); border-radius:7px; padding:7px; font-size:12px; background:#fff; font-weight:600; color:var(--brown-800);">
+           ${perKubik ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;">${nama}${kubik}</div>` : nama}
          </td>
-         <td style="padding:3px 4px; width:120px;">
+         <td style="padding:3px 4px; width:120px; vertical-align:${perKubik ? 'bottom' : 'middle'};">
            <input type="text" class="uang" inputmode="numeric" enterkeyhint="next" value="${angkaTitik(r.nilai[k.id]||0)}" data-i="${i}" data-jid="${k.id}"
-             style="width:100%; border:1px solid var(--line); border-radius:7px; padding:7px; font-size:12.5px; text-align:right; background:#fff;">
+             style="width:100%; ${gayaIn} font-size:12.5px; text-align:right;">
          </td>
-         <td style="padding:3px 0; width:32px;"><button class="delBtn" data-hapusjenis="${k.id}" data-baris="${i}">✕</button></td>
-       </tr>`).join('');
+         <td style="padding:3px 0; width:32px; vertical-align:${perKubik ? 'bottom' : 'middle'};"><button class="delBtn" data-hapusjenis="${k.id}" data-baris="${i}">✕</button></td>
+       </tr>`;
+    }).join('');
 
     const kartu = document.createElement('div');
     kartu.style.cssText = 'border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px; background:var(--cream);';
@@ -5348,7 +5365,7 @@ function renderJual(){
         </div>
         <button class="delBtn" data-deljual="${i}" title="Hapus tanggal ini">✕</button>
       </div>
-      ${isiJenis ? `<table style="width:100%; border-collapse:collapse;">${isiJenis}</table>`
+      ${isiJenis ? `<table style="width:100%; border-collapse:collapse; table-layout:fixed;">${isiJenis}</table>`
                  : '<p class="miniHelp" style="margin:0 0 6px;">Belum ada jenis untuk tanggal ini.</p>'}
       <button class="addBtn" data-tambahjenis="${i}" style="padding:7px; font-size:12px; margin-top:6px;">+ Tambah Jenis</button>`;
     box.appendChild(kartu);
@@ -5379,6 +5396,38 @@ function renderJual(){
       document.getElementById('pendapatan').textContent = rupiah(totalJual(t));
       renderRekapJenisJual();
       renderLabaAngka(); renderRekap();
+    });
+  });
+  // Kubikasi × harga/m³ mengisi total otomatis (total tetap bisa diketik sendiri
+  // kalau kubikasi dikosongkan).
+  const hitungDariKubik = (i, jid)=>{
+    const r = t.jualHari[i];
+    const m3 = Number((r.kubik||{})[jid])||0, h = Number((r.hargaM3||{})[jid])||0;
+    if(!(m3 > 0 && h > 0)) return;
+    r.nilai[jid] = Math.round(m3 * h);
+    const uang = box.querySelector(`input.uang[data-i="${i}"][data-jid="${jid}"]`);
+    if(uang) uang.value = angkaTitik(r.nilai[jid]);
+    t.pendapatan = totalJual(t);
+    save();
+    const sel = box.children[i] && box.children[i].querySelector('.readout');
+    if(sel) sel.textContent = rupiah(totalJualBaris(r));
+    document.getElementById('pendapatan').textContent = rupiah(totalJual(t));
+    renderLabaAngka(); renderRekap();
+  };
+  box.querySelectorAll('input.kubik').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const r = t.jualHari[+inp.dataset.i];
+      if(!r.kubik) r.kubik = {};
+      r.kubik[inp.dataset.jid] = bacaDesimal(inp.value);
+      save(); hitungDariKubik(+inp.dataset.i, inp.dataset.jid);
+    });
+  });
+  box.querySelectorAll('input.hargaM3').forEach(inp=>{
+    pasangFormatRibuan(inp, (nilai)=>{
+      const r = t.jualHari[+inp.dataset.i];
+      if(!r.hargaM3) r.hargaM3 = {};
+      r.hargaM3[inp.dataset.jid] = nilai;
+      save(); hitungDariKubik(+inp.dataset.i, inp.dataset.jid);
     });
   });
   box.querySelectorAll('.namaJenis').forEach(inp=>{
@@ -5641,13 +5690,18 @@ function renderLabaAngka(){
     (t.jenisJual||[]).forEach(k=>{
       const kunci = String(k.nama||'').trim().toLowerCase();
       if(!kunci) return;
-      if(!gabJ[kunci]){ gabJ[kunci] = {nama:String(k.nama).trim(), total:0}; urutJ.push(kunci); }
-      (t.jualHari||[]).forEach(rr=> gabJ[kunci].total += Number((rr.nilai||{})[k.id])||0);
+      if(!gabJ[kunci]){ gabJ[kunci] = {nama:String(k.nama).trim(), total:0, m3:0, uangM3:0}; urutJ.push(kunci); }
+      (t.jualHari||[]).forEach(rr=>{
+        const v = Number((rr.nilai||{})[k.id])||0, m3 = Number((rr.kubik||{})[k.id])||0;
+        gabJ[kunci].total += v;
+        if(m3 > 0){ gabJ[kunci].m3 += m3; gabJ[kunci].uangM3 += v; }
+      });
     });
     urutJ.map(x=>gabJ[x]).filter(x=>x.total>0).forEach(x=>{
       const baris = document.createElement('div');
       baris.className = 'statLine';
-      baris.innerHTML = `<span class="lbl" style="padding-left:10px; font-size:12px; color:#a4906f;">${escHtml(x.nama)}</span><span class="val" style="font-size:12px; color:#a4906f;">${rupiah(x.total)}</span>`;
+      const ketM3 = x.m3 > 0 ? ` <span style="font-size:11px;">· ${tulisDesimal(x.m3, 3)} m³ × ${rupiah(x.uangM3 / x.m3)}</span>` : '';
+      baris.innerHTML = `<span class="lbl" style="padding-left:10px; font-size:12px; color:#a4906f;">${escHtml(x.nama)}${ketM3}</span><span class="val" style="font-size:12px; color:#a4906f;">${rupiah(x.total)}</span>`;
       rinciJual.appendChild(baris);
     });
   }
