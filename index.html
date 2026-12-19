@@ -598,7 +598,7 @@
 
 <header>
   <h1><svg class="logoHeader" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5a2b"/><stop offset="1" stop-color="#4a2f16"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#hg)"/><path d="M12.0 41.589078518131025 12.26975304605593 40.03478715752305H13.682745192063182L23.265401018621446 22.41092148186897H26.027158394908348L29.45687569476231 40.03478715752305H31.08823935424341L30.81848630818748 41.589078518131025H22.738740309655107L23.00849335571104 40.03478715752305H24.704083930919737L23.959051708479553 36.116945298139306H17.47213321999172L15.352645000980841 40.03478715752305H17.407906304264117L17.138153258208185 41.589078518131025ZM18.319928507596067 34.56265393753133H23.663607896132582L22.289151899561894 27.227940161439147ZM38.58994311122736 40.03478715752305H40.19561600441742Q42.90599184812224 40.03478715752305 44.49881935816678 38.10797968569498Q46.09164686821131 36.18117221386691 46.82383370750598 31.980731925281717Q47.556020546800646 27.805982402987567 46.643998343468695 25.885597622732256Q45.73197614013674 23.965212842476948 43.0087549132864 23.965212842476948H41.40308202009634ZM31.66628159579183 41.589078518131025 31.936034641847762 40.03478715752305H34.14544054287728L36.95857945174626 23.965212842476948H34.74917355071674L35.01892659677267 22.41092148186897H43.86939558403627Q48.51942428271468 22.41092148186897 50.54899481970691 24.877235045808902Q52.578565356699144 27.34354860974883 51.769306218531355 31.980731925281717Q50.960047080363566 36.643606007105646 48.05699048947594 39.11634226261833Q45.15393389858832 41.589078518131025 40.51675058305543 41.589078518131025Z" fill="#faf5ec"/></svg>Ananda Kayu</h1>
-  <p>Taksiran Pembelian &amp; Laba · v186</p>
+  <p>Taksiran Pembelian &amp; Laba · v188</p>
 </header>
 
 <nav id="tabNav">
@@ -780,7 +780,7 @@
           <textarea id="kerasTeks" rows="4" placeholder="115 105 100 150 163 120&#10;atau: 120:5  130:3  150:2"
             style="width:100%; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; background:#fff; color:var(--brown-900); line-height:1.6;"></textarea>
           <div class="grid2" style="margin-top:8px;">
-            <div class="field" style="margin:0;"><label>Tinggi untuk baris baru (m)</label><input type="text" inputmode="numeric" id="kerasTinggi" value="12"></div>
+            <div class="field" style="margin:0;"><label>Tinggi untuk baris baru (m)</label><input type="text" inputmode="numeric" id="kerasTinggi" value="10"></div>
             <div class="field" style="margin:0;"><label>Bulatkan ke kelipatan</label><input type="text" inputmode="numeric" id="kerasBulat" value="10"></div>
           </div>
           <div id="kerasHasil" style="margin-top:8px;"></div>
@@ -1534,6 +1534,14 @@ function load(){
             r.isiManual = 0;
           });
         });
+        // Kayu keras (Ladig dkk.) selalu diress 10 m: baris lama yang masih 12 m
+        // (bawaan lama) dibetulkan sekali saja.
+        if(!parsed.settings.ladigTinggi10){
+          (parsed.tebanganList || []).forEach(t=>{
+            (t && t.beliLadig || []).forEach(r=>{ if(Number(r.tinggi) === 12) r.tinggi = 10; });
+          });
+          parsed.settings.ladigTinggi10 = true;
+        }
         (parsed.tebanganList || []).forEach(siapkanPengali);
         return parsed;
       }
@@ -2627,7 +2635,7 @@ function terapkanCepatKeras(ganti){
   const t = getActive();
   const hitung = hitungCepatKeras();
   if(!hitung) return;
-  const tinggi = parseFloat(document.getElementById('kerasTinggi').value) || 12;
+  const tinggi = parseFloat(document.getElementById('kerasTinggi').value) || 10;
   const jml = Object.values(hitung).reduce((a,g)=> a + g.jumlah, 0);
   const pesan = ganti
     ? 'Ganti seluruh isi tabel Kayu Keras dengan hasil ini (' + jml + ' batang)?'
@@ -2767,7 +2775,7 @@ function perbaruiHasilLadig(){
 document.getElementById('addLadigRow').addEventListener('click', ()=>{
   const t = getActive();
   if(!Array.isArray(t.beliLadig)) t.beliLadig = [];
-  t.beliLadig.push({lil:0, tinggi:12, btg:0});
+  t.beliLadig.push({lil:0, tinggi:10, btg:0});
   save(); renderLadig(); renderSaranBeli();
 });
 
@@ -5354,25 +5362,30 @@ function renderJual(){
       const pakaiHarga = jenisPerKubik(k.nama);
       const perKubik = pakaiHarga || jenisKubikSaja(k.nama);
       const nama = `<input class="txt namaJenis" value="${escHtml(k.nama)}" data-jid="${k.id}" tabindex="-1"
-             style="${perKubik ? 'flex:1 1 90px; min-width:0;' : 'width:100%;'} ${gayaIn} font-weight:600; color:var(--brown-800);">`;
+             style="width:100%; ${gayaIn} font-weight:600; color:var(--brown-800);">`;
       const kubik = perKubik ? `
-           <span style="display:flex; align-items:center; gap:4px; flex:0 1 auto; min-width:0; font-size:11.5px; color:#8a7a63;">
-             <input type="text" class="kubik" inputmode="decimal" placeholder="m³" value="${(r.kubik||{})[k.id] ? tulisDesimal(r.kubik[k.id], 3) : ''}" data-i="${i}" data-jid="${k.id}"
-               style="width:58px; flex:0 0 58px; ${gayaIn} padding:7px 5px; text-align:right;">
-             <span>${pakaiHarga ? 'm³×' : 'm³'}</span>${pakaiHarga ? `
+       <tr>
+         <td colspan="2" style="padding:0 4px 6px;">
+           <div class="grupKubik" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:#8a7a63;">
+             <input type="text" class="kubik" inputmode="numeric" placeholder="0,000" value="${(r.kubik||{})[k.id] ? tulisDesimal(r.kubik[k.id], 3) : ''}" data-i="${i}" data-jid="${k.id}"
+               style="width:78px; flex:0 0 78px; ${gayaIn} padding:6px; text-align:right;">
+             <span>m³</span>${pakaiHarga ? `
+             <span>×</span>
              <input type="text" class="hargaM3" inputmode="numeric" placeholder="harga/m³" value="${(r.hargaM3||{})[k.id] ? angkaTitik(r.hargaM3[k.id]) : ''}" data-i="${i}" data-jid="${k.id}"
-               style="width:96px; flex:0 1 96px; min-width:0; ${gayaIn} padding:7px 5px; text-align:right;">` : ''}
-           </span>` : '';
-      return `<tr>
-         <td style="padding:3px 4px;">
-           ${perKubik ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;">${nama}${kubik}</div>` : nama}
+               style="width:110px; flex:0 1 110px; min-width:0; ${gayaIn} padding:6px; text-align:right;">
+             <span>/m³</span>` : ''}
+           </div>
          </td>
-         <td style="padding:3px 4px; width:120px; vertical-align:${perKubik ? 'bottom' : 'middle'};">
+         <td></td>
+       </tr>` : '';
+      return `<tr>
+         <td style="padding:3px 4px;">${nama}</td>
+         <td style="padding:3px 4px; width:120px;">
            <input type="text" class="uang" inputmode="numeric" enterkeyhint="next" value="${angkaTitik(r.nilai[k.id]||0)}" data-i="${i}" data-jid="${k.id}"
              style="width:100%; ${gayaIn} font-size:12.5px; text-align:right;">
          </td>
-         <td style="padding:3px 0; width:32px; vertical-align:${perKubik ? 'bottom' : 'middle'};"><button class="delBtn" data-hapusjenis="${k.id}" data-baris="${i}">✕</button></td>
-       </tr>`;
+         <td style="padding:3px 0; width:32px;"><button class="delBtn" data-hapusjenis="${k.id}" data-baris="${i}">✕</button></td>
+       </tr>` + kubik;
     }).join('');
 
     const kartu = document.createElement('div');
@@ -5441,7 +5454,12 @@ function renderJual(){
     inp.addEventListener('input', ()=>{
       const r = t.jualHari[+inp.dataset.i];
       if(!r.kubik) r.kubik = {};
-      r.kubik[inp.dataset.jid] = bacaDesimal(inp.value);
+      // Koma otomatis 3 angka dari kanan (seperti nota): ketik 2236 → 2,236 m³.
+      const digit = inp.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9);
+      const m3 = digit ? Number(digit) / 1000 : 0;
+      inp.value = digit ? tulisDesimal(m3, 3) : '';
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch(e){}
+      r.kubik[inp.dataset.jid] = m3;
       save(); hitungDariKubik(+inp.dataset.i, inp.dataset.jid);
       renderTotalKubik(t); renderLabaAngka();
     });
