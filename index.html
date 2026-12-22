@@ -598,7 +598,7 @@
 
 <header>
   <h1><svg class="logoHeader" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5a2b"/><stop offset="1" stop-color="#4a2f16"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#hg)"/><path d="M12.0 41.589078518131025 12.26975304605593 40.03478715752305H13.682745192063182L23.265401018621446 22.41092148186897H26.027158394908348L29.45687569476231 40.03478715752305H31.08823935424341L30.81848630818748 41.589078518131025H22.738740309655107L23.00849335571104 40.03478715752305H24.704083930919737L23.959051708479553 36.116945298139306H17.47213321999172L15.352645000980841 40.03478715752305H17.407906304264117L17.138153258208185 41.589078518131025ZM18.319928507596067 34.56265393753133H23.663607896132582L22.289151899561894 27.227940161439147ZM38.58994311122736 40.03478715752305H40.19561600441742Q42.90599184812224 40.03478715752305 44.49881935816678 38.10797968569498Q46.09164686821131 36.18117221386691 46.82383370750598 31.980731925281717Q47.556020546800646 27.805982402987567 46.643998343468695 25.885597622732256Q45.73197614013674 23.965212842476948 43.0087549132864 23.965212842476948H41.40308202009634ZM31.66628159579183 41.589078518131025 31.936034641847762 40.03478715752305H34.14544054287728L36.95857945174626 23.965212842476948H34.74917355071674L35.01892659677267 22.41092148186897H43.86939558403627Q48.51942428271468 22.41092148186897 50.54899481970691 24.877235045808902Q52.578565356699144 27.34354860974883 51.769306218531355 31.980731925281717Q50.960047080363566 36.643606007105646 48.05699048947594 39.11634226261833Q45.15393389858832 41.589078518131025 40.51675058305543 41.589078518131025Z" fill="#faf5ec"/></svg>Ananda Kayu</h1>
-  <p>Taksiran Pembelian &amp; Laba · v188</p>
+  <p>Taksiran Pembelian &amp; Laba · v189</p>
 </header>
 
 <nav id="tabNav">
@@ -803,6 +803,24 @@
       <div class="totalBar"><span>Total Batang Kayu Keras</span><span id="ladigTotalBatang" class="num">0 batang</span></div>
       <div class="totalBar"><span>Total Isi Kayu Keras</span><span id="ladigTotalIsi" class="num">0 dm3</span></div>
       <div class="totalBar"><span>Total Biaya Kayu Keras</span><span id="ladigTotalNilai" class="num">Rp 0</span></div>
+    </div>
+
+    <div class="card" style="border-left:4px solid var(--brown-700);">
+      <h2>Kayu Heras</h2>
+      <p class="sub" id="herasRumus"></p>
+      <div style="overflow-x:auto;">
+      <table class="row-table" style="min-width:520px;">
+        <thead><tr>
+          <th style="width:80px">Lilitan (cm)</th><th style="width:76px">Tinggi (m)</th><th style="width:70px">Batang</th>
+          <th style="width:88px">Isi/Batang<br>(dm3)</th><th style="width:88px">Total Isi<br>(dm3)</th><th style="width:120px">Nilai (Rp)</th><th style="width:34px"></th>
+        </tr></thead>
+        <tbody id="herasBody"></tbody>
+      </table>
+      </div>
+      <button class="addBtn" id="addHerasRow">+ Tambah Baris</button>
+      <div class="totalBar"><span>Total Batang Heras</span><span id="herasTotalBatang" class="num">0 batang</span></div>
+      <div class="totalBar"><span>Total Isi Heras</span><span id="herasTotalIsi" class="num">0 dm3</span></div>
+      <div class="totalBar"><span>Total Biaya Heras</span><span id="herasTotalNilai" class="num">Rp 0</span></div>
     </div>
 
     <div class="card" id="kartuSaranBeli" style="display:none; border-left:4px solid var(--green);">
@@ -1698,6 +1716,7 @@ function adaIsian(st){
   const adaNilai = rows=> (rows || []).some(r=> Object.values((r && r.nilai) || {}).some(v=> Number(v) > 0));
   return ((st && st.tebanganList) || []).some(t=>
     (t.beli || []).some(r=> Number(r.btg) > 0) || (t.beliLadig || []).some(r=> Number(r.btg) > 0)
+    || (t.beliHeras || []).some(r=> Number(r.btg) > 0)
     || adaNilai(t.ops) || adaNilai(t.jualHari) || Number(t.hargaDeal) > 0);
 }
 function ringkasData(st){
@@ -1823,7 +1842,9 @@ function tabelHarga(jenis){
   if(!state.settings.tiersJenis) state.settings.tiersJenis = {};
   const j = jenis || 'Albasia';
   if(!Array.isArray(state.settings.tiersJenis[j])){
-    state.settings.tiersJenis[j] = JSON.parse(JSON.stringify(state.settings.tiers || []));
+    // Heras pertama kali mulai dari daftar harga Mahoni, lalu diubah sendiri
+    const asal = j === 'Heras' ? tabelHarga('Mahoni') : (state.settings.tiers || []);
+    state.settings.tiersJenis[j] = JSON.parse(JSON.stringify(asal));
   }
   return state.settings.tiersJenis[j];
 }
@@ -2174,6 +2195,7 @@ function gabungkanTebangan(tj, sb, namaBaru, dealGab){
   };
   tj.beli = gabungBeli(tj.beli, sb.beli);
   if((sb.beliLadig||[]).length) tj.beliLadig = gabungBeli(tj.beliLadig, sb.beliLadig);
+  if((sb.beliHeras||[]).length) tj.beliHeras = gabungBeli(tj.beliHeras, sb.beliHeras);
 
   // 2) Kolom (biaya harian / jenis jual) disatukan berdasarkan nama
   const petakanKolom = (kolTj, kolSb)=>{
@@ -2366,7 +2388,7 @@ function hitungPerubahanSetelahGabung(kini, g){
       p.ringkas.push(lbl + ' ' + tglTampil(d.tgl) + ' · ' + d.nama + (d.v ? ' ' + (d.v > 0 ? '+' : '−') + 'Rp ' + angkaTitik(Math.abs(d.v)) : '') + ((d.pj||d.pl||d.pd||d.pm||d.cm||d.cl) ? ' (trip berubah)' : ''));
     });
   });
-  [['beli','Lilitan'],['beliLadig','Ladig']].forEach(([fb, lbl])=>{
+  [['beli','Lilitan'],['beliLadig','Ladig'],['beliHeras','Heras']].forEach(([fb, lbl])=>{
     const peta = t=>{ const m = new Map(); (t[fb]||[]).forEach(r=>{ const k = N(r.lil)+'|'+N(r.tinggi); m.set(k, (m.get(k)||0) + N(r.btg)); }); return m; };
     const a = peta(g.awal), b = peta(kini);
     new Set([...a.keys(), ...b.keys()]).forEach(k=>{
@@ -2508,6 +2530,9 @@ const JENIS_KAYU = [
   {nama:'Bayur',    k1:170, potong:100},
   {nama:'Ladig',    k1:170, potong:70},   // rentan penyakit, biasa disusut
 ];
+// Heras: kayu mahal seperti jati. Rumus sama dengan Mahoni, harganya sendiri.
+// Punya tabel terpisah supaya bisa ada bersama Ladig/Mahoni di satu tebangan.
+const JENIS_PENGATURAN = ['Mahoni','Salam','Bayur','Ladig','Heras'];
 function jenisKayuTebangan(t){
   return 'Albasia';   // tabel utama selalu Albasia
 }
@@ -2567,6 +2592,12 @@ function jenisKerasTebangan(t){
   return t.jenisKeras || 'Ladig';
 }
 function aturanJenis(nama){
+  if(nama === 'Heras' && !JENIS_KAYU.find(x=> x.nama === 'Heras')){
+    // belum diatur sendiri → ikut angka Mahoni
+    const m = aturanJenis('Mahoni');
+    const k1H = Number((state.settings.k1Jenis||{}).Heras), potH = Number((state.settings.potongJenis||{}).Heras);
+    return {k1: k1H > 0 ? k1H : m.k1, potong: potH > 0 ? potH : m.potong};
+  }
   const j = JENIS_KAYU.find(x=> x.nama === nama) || {k1:170, potong:100};
   if(!state.settings.k1Jenis) state.settings.k1Jenis = {};
   if(!state.settings.potongJenis) state.settings.potongJenis = {};
@@ -2781,6 +2812,87 @@ document.getElementById('addLadigRow').addEventListener('click', ()=>{
 
 function renderPengaturanLadig(){ /* tidak dipakai lagi */ }
 
+// ---------- KAYU HERAS ----------
+function isiHerasPerBatang(r){
+  const a = aturanJenis('Heras');
+  return ((r.lil**2 * r.tinggi) / a.k1) * (a.potong/100);
+}
+function hitungBarisHeras(r){
+  const isiSatu = (r.lil > 0 && r.tinggi > 0) ? isiHerasPerBatang(r) : 0;
+  const btg = Number(r.btg)||0;
+  const isi = isiSatu * btg;
+  return {isiSatu, btg, isi, nilai: isi * hargaUntukLilitan(r.lil||0, 'Heras').harga};
+}
+function computeHerasTotals(t){
+  let batang = 0, isi = 0, nilai = 0;
+  (t.beliHeras||[]).forEach(r=>{
+    const h = hitungBarisHeras(r);
+    if(h.btg <= 0 || !h.isiSatu) return;
+    batang += h.btg; isi += h.isi; nilai += h.nilai;
+  });
+  return {batang, isi, nilai};
+}
+function tulisTotalHeras(t){
+  const x = computeHerasTotals(t);
+  document.getElementById('herasTotalBatang').textContent = num(x.batang,0) + ' batang';
+  document.getElementById('herasTotalIsi').textContent = num(x.isi,0) + ' dm3';
+  document.getElementById('herasTotalNilai').textContent = rupiah(x.nilai);
+}
+function renderHeras(){
+  const t = getActive();
+  if(!Array.isArray(t.beliHeras)) t.beliHeras = [];
+  const body = document.getElementById('herasBody');
+  if(!body) return;
+  const a = aturanJenis('Heras');
+  document.getElementById('herasRumus').innerHTML = 'Kayu mahal seperti jati. Rumus sama dengan Mahoni: \u00f7 <b>' + a.k1 + '</b>'
+    + (a.potong < 100 ? ' \u00d7 <b>' + a.potong + '%</b>' : '') + ', harganya sendiri (atur di Pengaturan \u2192 Heras).';
+  body.innerHTML = '';
+  t.beliHeras.forEach((r,i)=>{
+    const h = hitungBarisHeras(r);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="num" inputmode="numeric" enterkeyhint="next" tabindex="${4600+i}" value="${r.lil||''}" placeholder="\u2014" data-i="${i}" data-f="lil"></td>
+      <td><input type="text" class="num" inputmode="numeric" enterkeyhint="next" tabindex="${4800+i}" value="${r.tinggi||''}" placeholder="\u2014" data-i="${i}" data-f="tinggi"></td>
+      <td><input type="text" class="num" inputmode="numeric" enterkeyhint="next" tabindex="${5000+i}" value="${r.btg||0}" data-i="${i}" data-f="btg"></td>
+      <td class="readout" style="color:#8a7a63;">${h.isiSatu ? num(h.isiSatu,0) : '\u2014'}</td>
+      <td class="readout">${num(h.isi,0)}</td>
+      <td class="readout">${rupiah(h.nilai)}</td>
+      <td><button class="delBtn" data-delheras="${i}">\u2715</button></td>`;
+    body.appendChild(tr);
+  });
+  if(t.beliHeras.length === 0){
+    body.innerHTML = '<tr><td colspan="8"><p class="miniHelp" style="margin:6px 0;">Belum ada baris. Tekan "+ Tambah Baris" kalau di kebun ini ada Heras.</p></td></tr>';
+  }
+  tulisTotalHeras(t);
+  body.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const i = +inp.dataset.i;
+      t.beliHeras[i][inp.dataset.f] = parseFloat(String(inp.value).replace(/[^0-9.]/g,'')) || 0;
+      save();
+      const h = hitungBarisHeras(t.beliHeras[i]);
+      const sel = body.children[i].querySelectorAll('td.readout');
+      sel[0].textContent = h.isiSatu ? num(h.isiSatu,0) : '\u2014';
+      sel[1].textContent = num(h.isi,0);
+      sel[2].textContent = rupiah(h.nilai);
+      tulisTotalHeras(t);
+      renderLaba(); renderRekap(); renderSaranBeli();
+    });
+  });
+  body.querySelectorAll('[data-delheras]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      t.beliHeras.splice(+b.dataset.delheras,1);
+      save(); renderHeras(); renderLaba(); renderRekap(); renderSaranBeli();
+    });
+  });
+  pasangSorotOtomatis('herasBody');
+}
+document.getElementById('addHerasRow').addEventListener('click', ()=>{
+  const t = getActive();
+  if(!Array.isArray(t.beliHeras)) t.beliHeras = [];
+  t.beliHeras.push({lil:0, tinggi:10, btg:0});
+  save(); renderHeras(); renderSaranBeli();
+});
+
 // Pengaturan khusus Albasia (tabel utama)
 function renderAlbasia(){
   const a = aturanJenis('Albasia');
@@ -2850,7 +2962,7 @@ function renderJenisKayu(){
   const box = document.getElementById('pilihKayuBtns');
   if(!box) return;
   box.innerHTML = '';
-  JENIS_KERAS.forEach(nm=>{
+  JENIS_PENGATURAN.forEach(nm=>{
     const b = document.createElement('button');
     b.className = 'modeBtn' + (nm === jenisDiatur ? ' active' : '');
     b.style.flex = '0 0 auto';
@@ -2888,7 +3000,7 @@ function simpanAturanJenis(k1, pot){
   if(!state.settings.potongJenis) state.settings.potongJenis = {};
   if(k1 !== null) state.settings.k1Jenis[jenisDiatur] = k1;
   if(pot !== null) state.settings.potongJenis[jenisDiatur] = pot;
-  save(); renderBeli(); renderLadig(); renderLaba(); renderRekap();
+  save(); renderBeli(); renderLadig(); renderHeras(); renderLaba(); renderRekap();
 }
 document.getElementById('kyK1').addEventListener('input', e=>{
   const v = parseInt(String(e.target.value).replace(/[^0-9]/g,''),10);
@@ -2915,6 +3027,8 @@ function computeBeliTotals(t){
   // tabel Ladig ikut dijumlahkan ke taksiran tebangan ini
   const lad = computeLadigTotals(t);
   totalIsi += lad.isi; totalNilai += lad.nilai;
+  const her = computeHerasTotals(t);   // tabel Heras juga
+  totalIsi += her.isi; totalNilai += her.nilai;
   return {totalIsi, totalNilai};
 }
 document.getElementById('bukaIdentitas').addEventListener('click', ()=>{
@@ -3669,9 +3783,10 @@ function renderSaranBeli(){
   // --- angka tambahan yang berguna saat menawar di kebun ---
   const totalAlb = computeBeliTotals(t);               // sudah termasuk kayu keras
   const lad = computeLadigTotals(t);
+  const her = computeHerasTotals(t);
   const isiTotal = totalAlb.totalIsi;                  // dm3 bersih
-  const isiAlb = isiTotal - lad.isi;
-  const nilaiAlb = taksiran - lad.nilai;
+  const isiAlb = isiTotal - lad.isi - her.isi;
+  const nilaiAlb = taksiran - lad.nilai - her.nilai;
   // batas harga per dm3 dan per kubik — ini yang dipakai tawar ke petani
   const batasPerDm3 = isiTotal > 0 ? (batasBeli - caloFee) / isiTotal : 0;   // harga ke petani per dm3
   const marginPersen = jual > 0 ? (laba / jual * 100) : 0;
@@ -3684,13 +3799,13 @@ function renderSaranBeli(){
     </div>`;
   const barisModal = (id, judul, nilai)=> `<div class="statLine" style="padding:4px 0;"><span class="lbl" style="font-size:12px;">${judul}</span><span class="val" id="${id}T" style="font-size:12px;">${rupiah(nilai)}</span></div>`;
 
-  const rincianJenis = lad.nilai > 0
-    ? `<div class="statLine" style="padding:4px 0;">
-         <span class="lbl" style="font-size:12px;">Albasia · ${num(isiAlb,0)} dm3</span>
-         <span class="val" style="font-size:12px;">${rupiah(nilaiAlb)}</span></div>
-       <div class="statLine" style="padding:4px 0;">
-         <span class="lbl" style="font-size:12px;">${escHtml(jenisKerasTebangan(t))} · ${num(lad.isi,0)} dm3</span>
-         <span class="val" style="font-size:12px;">${rupiah(lad.nilai)}</span></div>`
+  const barisJenis = (nama, isi, nilai)=> `<div class="statLine" style="padding:4px 0;">
+         <span class="lbl" style="font-size:12px;">${escHtml(nama)} · ${num(isi,0)} dm3</span>
+         <span class="val" style="font-size:12px;">${rupiah(nilai)}</span></div>`;
+  const rincianJenis = (lad.nilai > 0 || her.nilai > 0)
+    ? barisJenis('Albasia', isiAlb, nilaiAlb)
+      + (lad.nilai > 0 ? barisJenis(jenisKerasTebangan(t), lad.isi, lad.nilai) : '')
+      + (her.nilai > 0 ? barisJenis('Heras', her.isi, her.nilai) : '')
     : '';
 
   box.innerHTML = `
@@ -6840,6 +6955,7 @@ function renderAll(){
  
   renderBeli();
   renderLadig();
+  renderHeras();
   renderOps();
   renderLaba();
   renderRekap();
@@ -7270,7 +7386,7 @@ function cekPitaBackup(){
     terakhir = Number(localStorage.getItem('ananda_backup_terakhir')) || 0;
     nanti = Number(localStorage.getItem('ananda_backup_nanti')) || 0;
   }catch(e){}
-  const adaData = state.tebanganList.some(t=> (t.beli||[]).some(r=> Number(r.btg) > 0) || (t.beliLadig||[]).some(r=> Number(r.btg) > 0));
+  const adaData = state.tebanganList.some(t=> (t.beli||[]).some(r=> Number(r.btg) > 0) || (t.beliLadig||[]).some(r=> Number(r.btg) > 0) || (t.beliHeras||[]).some(r=> Number(r.btg) > 0));
   const hari = terakhir ? Math.floor((Date.now() - terakhir) / 86400000) : null;
   const perlu = adaData && (hari === null || hari >= HARI_BACKUP) && Date.now() > nanti;
   // Kalau sinkron aktif, data sudah aman di server: perangkat yang baru
